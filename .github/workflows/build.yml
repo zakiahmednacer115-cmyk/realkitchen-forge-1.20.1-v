@@ -10,6 +10,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Find project
+        run: |
+          if [ -z "$(find . -name settings.gradle)" ]; then
+            for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          fi
+          f=$(find . -name settings.gradle | head -n 1)
+          if [ -z "$f" ]; then
+            echo "settings.gradle not found. Files in repository:"
+            find . -not -path './.git*'
+            exit 1
+          fi
+          echo "DIR=$(dirname "$f")" >> "$GITHUB_ENV"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,9 +32,11 @@ jobs:
         with:
           gradle-version: '8.8'
 
-      - run: gradle build --no-daemon --stacktrace
+      - name: Build
+        working-directory: ${{ env.DIR }}
+        run: gradle build --no-daemon --stacktrace
 
       - uses: actions/upload-artifact@v4
         with:
           name: realkitchen-mod
-          path: build/libs/*.jar
+          path: '**/build/libs/*.jar'
